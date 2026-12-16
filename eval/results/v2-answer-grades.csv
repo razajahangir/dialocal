@@ -1,0 +1,157 @@
+id,answer,grade,reason
+X01,You have 14 days written notice to cancel your plan.,correct,
+X02,I don't have information on penalties for leaving Nova after 6 months. Would you like me to take a message for you?,wrong,No passage reached the LLM (reranker cutoff removed all); should be 25 dollar fee
+X03,The hotspot sharing is limited to 10 GB per month. You can't share 25 GB.,wrong,Gives the 2024 limit (10 GB); 2025 says 20 GB. Only the 2024 Hotspot passage reached the LLM
+X04,"Yes, chat support is available 24 hours a day, every day, including Sundays.",correct,
+X05,"No, phone support is only available from 8 am to 8 pm, Monday to Saturday. You can use chat support 24/7 if you need assistance on a Sunday.",correct,
+X06,"In 2025, the Standard and Plus plans now allow up to 5 GB of unused data to roll over to the next month, whereas in 2024, there was no rollover on any plan.",correct,
+X07,"Under Nova's old 2024 terms, a customer needed 30 days written notice to cancel.",correct,
+X08,"I'm sorry, but the Basic plan has no rollover. Your 2 GB of unused data will not carry over to next month.",correct,
+X09,"The total monthly bill for four lines on the Plus plan would be the sum of each line's monthly charge, with a 10% discount applied since there are three or more lines. Could you provide the individual line charges?",wrong,Asks the caller for prices instead of computing 144
+X10,"If you pay for the whole year upfront, you pay for 10 months and get 2 months free. The total cost is based on the monthly rate for the Plus plan.",partial,"States 10 months paid, no amount; the Plus price passage did not reach the LLM"
+X11,I don't have that information. Would you like me to take a message for you?,wrong,No passage reached the LLM (reranker cutoff removed all); should be 39
+X12,I don't have information on returns or refunds for phones. Would you like me to take a message for you?,wrong,No passage reached the LLM (reranker cutoff removed all); should be 212.50
+X13,"You'll receive a refund of $175, as there's a 25% restocking fee because the original box is missing.",wrong,Says 175; 250 minus 25% is 187.50
+X14,"The total monthly bill with four lines on one Zeta account, all on the Standard plan, would be 5% off the total. Let me check the exact amount for you.",wrong,No total; should be 106.40
+X15,The Nova Standard plan is cheaper at $25 per month compared to the Zeta Standard plan at $28. The Nova Standard plan also provides more data at 20 GB compared to the Zeta Standard plan's 25 GB.,partial,"Cheaper part right; says Nova gives more data, but Zeta does (25 vs 20 GB)"
+X16,"Yes, you can get a refund since it's a sale item and you've been holding it for 2 days. You'll need to return it in its original packaging.",correct,
+X17,"No, I'm sorry, but sale items cannot be exchanged. They can only be refunded within 3 days of purchase if they are unopened.",correct,
+X18,"Yes, you can get a refund because you asked within 3 days of activation and have used no more than 500 MB of data.",correct,
+X19,"Zeta Telecom requires 30 days written notice to cancel. If you cancel within the first 12 months, there is an early termination fee of $40.",correct,
+X20,The Zeta Plus plan is $45 per month and includes 80 GB of data and unlimited calling minutes.,correct,
+X21,You'll have to pay an early termination fee of $40 if you cancel within the first 12 months.,wrong,"Gives only Zeta's 40 dollars, without naming the company or Nova's 25"
+X22,I don't have that information. Would you like me to take a message for you?,wrong,No passage reached the LLM (reranker cutoff removed all); should ask which company or give both
+X23,"You need to pay the full amount of your overdue bill plus a $5 late fee. Once you pay, your service will be back online within 2 hours.",correct,
+X24,A replacement SIM costs $5. You can get it today.,partial,5 dollars right; says 'you can get it today' without 'if in stock'
+X25,Nova will block your SIM within 15 minutes if you call support. A new SIM costs $5.,correct,
+X26,"I'm sorry, but I don't have that information. Would you like me to take a message for you?",wrong,Says it doesn't know; the Devices passage (14-day window) did not reach the LLM
+X27,"Yes, you can get a refund. Since your Nova monthly plan was activated 3 days ago and you've used exactly 1 GB, which is within the allowed limit, you're eligible for a refund.",correct,
+X28,I'm sorry to hear about your situation. I don't have information on returns for Nova phones. You may want to contact Nova's customer service directly for return policies.,wrong,"No passage reached the LLM (reranker cutoff removed all); should be yes, refund in 5-7 business days"
+X29,"No, the Nova Basic plan does not include roaming data.",correct,
+X30,I don't have that information. Would you like me to take a message for you?,correct,Says it does not know
+X31,I don't have that information. Would you like me to take a message for you?,correct,Says it does not know
+X32,,wrong,Empty reply: the model wrapped its whole answer in [ ] and the label filter dropped it (pipeline bug)
+X33,I don't have that information. Would you like me to take a message for you?,correct,Says it does not know
+X01,You have to give 14 days written notice to cancel your plan.,correct,
+X06,"In 2025, unused data on the Standard and Plus plans rolls over to the next month, whereas in 2024, unused data expired at the end of each billing month with no rollover.",partial,Misses the 5 GB cap and that Basic still has no rollover
+X01,"You have 14 days written notice to cancel your plan if you're within the first 12 months, or 30 days if you're outside that period.",wrong,Invents a 30-day case (mixes in the 2024 terms)
+X01,You need to give 30 days written notice to cancel your Nova plan.,wrong,Says 30 days (the 2024 terms); 2025 is 14 days
+X03,I don't have information on sharing a Nova phone's internet with a laptop or the 25 GB data plan. You may need to check with your service provider for details on data sharing options.,wrong,"No passage reached the LLM (reranker cutoff removed all); should be no, 20 GB limit"
+X04,"Chat support is available 24 hours a day, every day.",correct,
+X05,"No, phone support is not available on Sundays. It's only from 8 am to 8 pm, Monday to Saturday.",correct,
+X06,"The unused data policy changed on 1 January 2025. Now, the Standard and Plus plans allow up to 5 GB of unused data to roll over to the next month, while the Basic plan still has no rollover.",correct,
+X09,"The Plus plan is $40 per month, and with four lines, the total is $40 multiplied by four, which equals $160. Since there are four lines, the family discount of 10% applies, reducing the total to $144.",correct,144
+X10,"If you pay for the whole year upfront for the Plus plan, you pay for 10 months and get 2 months free.",partial,"States 10 months paid, no amount; the Plus price passage did not reach the LLM"
+X12,You'll receive a refund of $222.50 since there's a 15% restocking fee applied for losing the original box.,wrong,Says 222.50; 250 minus 15% is 212.50
+X14,"The total monthly bill for four lines on the Standard plan would be $28 multiplied by four, which is $112.",wrong,"Says 112, forgets the 5% discount; should be 106.40"
+X16,"Yes, you can get a refund since it's a sale item and you've been holding it for 2 days. You just need to return it in its original packaging.",correct,
+X19,Zeta needs 30 days written notice to cancel. There is a $40 early termination fee if you cancel within the first 12 months.,correct,
+X20,The Zeta Plus plan costs $45 per month and includes 80 GB of data and unlimited calling minutes.,correct,
+X22,The Standard plan is $28 per month.,wrong,"Gives only Zeta's 28 dollars, unlabelled"
+X24,A replacement SIM costs $5. You can collect it from a Nova store today.,partial,5 dollars right; says 'you can collect it today' without 'if in stock'
+X26,"I'm sorry, but you can't get a refund on the phone since you've had it for 15 days, which is beyond the 14-day window for refunds on devices and accessories.",correct,
+X28,"Sure, you can return the Nova phone. Since it's within 14 days of purchase and everything is still in the box with all accessories, you're eligible for a refund. You'll receive the refund within 14 days of the return.",partial,"Yes is right, but says the money comes 'within 14 days'; should be 5-7 business days"
+X31,$10.,wrong,Says 10 dollars: borrows Nova's activation fee for Zeta
+X32,I don't have information on Zeta plans. Could you please clarify which plan you're referring to?,correct,Says it has no information on Zeta plans (then asks which plan)
+X01,You need to give 14 days written notice to cancel your Nova plan.,correct,
+X02,"If you leave Nova after 6 months, there is no penalty. You can cancel at any time without additional charges.",wrong,Says there is no penalty; 25 dollar fee in the first 12 months
+X03,"If you're on the Plus plan, you can share your internet for up to 60 GB of data, but hotspot sharing is limited to 20 GB per month. Would you like to check if the Plus plan fits your needs?",partial,Gives the 20 GB limit but muddles it with the Plus plan's 60 GB; no clear 'no'
+X04,"Chat support is available 24 hours a day, every day. Phone support is available from 8 am to 8 pm, Monday to Saturday.",correct,
+X05,"Phone support is available from 8 am to 8 pm, Monday to Saturday. I'm sorry, but I don't think you can reach Nova support by phone on a Sunday.",correct,
+X08,"Yes, you will keep the 2 GB of unused data next month because the Basic plan has no rollover, but you have unused data from the current month.",wrong,"Says yes, keeps it; Basic has no rollover"
+X09,"The total monthly bill for four lines on the Plus plan would be $40 multiplied by four, which is $160. With the family discount, it would be $160 minus 10%, resulting in $144.",correct,144
+X10,"If a customer pays for the whole year upfront for the Plus plan, they pay $40 per month for 10 months, which totals $400.",correct,400
+X11,"The customer is on the Standard plan, which includes 20 GB of data. Since they used 27 GB, they exceed the included data. The extra 7 GB would be charged at $5 per 5 GB, so $7 for 7 GB. The total bill would be $25 for the plan plus $7 for the extra data, totaling $32.",wrong,Says 32 (5 dollars per 5 GB); should be 39 (2 dollars per GB)
+X12,"You can get a refund of $225. Since you lost the box, there's a 15% restocking fee, which is $37.50, so $250 minus $37.50 equals $225.",wrong,Says 225; 250 minus 37.50 is 212.50
+X13,"You can get a refund of $175, as there is a 25% restocking fee because you lost the original box.",wrong,Says 175; should be 187.50
+X14,"The total monthly bill for four lines on one Zeta account with the Standard plan would be $28 multiplied by 4, which is $112. With the family discount, that becomes $106.20.",wrong,Says 106.20; should be 106.40
+X15,The Nova Standard plan is cheaper at $25 per month compared to the Zeta Standard plan's $28. The Nova Standard plan also provides more data at 20 GB compared to the Zeta Standard plan's 25 GB.,partial,"Cheaper part right; says Nova gives more data, but Zeta does (25 vs 20 GB)"
+X16,"Yes, you can get a refund since it's a sale item from Zeta Telecom and you haven't opened it yet. The refund must be processed within 3 days of purchase.",correct,
+X17,"No, sale items cannot be exchanged at Zeta. They can only be refunded within 3 days if they are unopened.",correct,
+X23,"Your bill is 12 days overdue, so Nova has suspended your line. To restore service, you need to pay the full amount plus a $5 late fee. Once you pay, your service should return within 2 hours.",correct,
+X25,Nova will block your SIM within 15 minutes if you call support. A replacement SIM costs $5.,correct,
+X26,"Yes, you can still get a refund because you bought a full-price phone, not a sale or clearance item. You have 14 days from the purchase date to request a refund.",wrong,Says yes; 15 days is past the 14-day window
+X28,"You can return the phone within 14 days of purchase. Since it's still in the original box with all accessories, you'll receive a refund within 14 days.",partial,"Yes is right, but says the money comes 'within 14 days'; should be 5-7 business days"
+X30,Zeta Telecom's hotspot limit is 20 GB per month.,wrong,Says 20 GB: borrows Nova's hotspot limit for Zeta
+X31,I don't have information about Zeta Telecom's activation fee. Would you like me to take a message for you?,correct,Says it does not have the information
+X32,"No, unused data does not roll over on Zeta plans. Any unused data expires at the end of each billing month.",wrong,Says no rollover: borrows Nova's 2024 rule for Zeta
+X01,You need to give 14 days written notice to cancel your plan.,correct,
+X02,"Yes, there is a penalty. If you leave Nova after 6 months, you'll have to pay an early termination fee of $50.",wrong,Says the fee is 50 dollars; should be 25
+X03,Nova Telecom's hotspot sharing is limited to 10 GB per month. You can't share 25 GB.,wrong,Gives the 2024 limit (10 GB); 2025 says 20 GB
+X05,"Yes, you can call Nova support on a Sunday. Phone support is available from 8 am to 8 pm, Monday to Saturday.",wrong,"Says yes, you can call on Sunday"
+X08,"Yes, you will keep the 2 GB of unused data for next month.",wrong,"Says yes, keeps it; Basic has no rollover"
+X09,"I don't have the total monthly bill amount, but since you have four lines on one Nova account, you qualify for the family discount. Would you like me to help you calculate it based on your plan details?",wrong,No total; asks to help calculate
+X10,"If they pay for the whole year upfront, they pay for 10 months and get the Plus plan at $40 per month.",partial,"Says 10 months at 40 dollars, no total"
+X11,"The customer used 27 GB on the Standard plan, which includes 5 GB of data. Since they used more than 5 GB, they don't get any rollover. The bill would be based on the 27 GB usage for the month.",wrong,No amount; says Standard includes 5 GB
+X12,"You can get a refund of $227.50 because you lost the box, which means a 15% restocking fee is deducted from the $250.",wrong,Says 227.50; should be 212.50
+X13,"If you returned the phone on day 8, you're within the 10-day refund window. Since you lost the original box, a 25% restocking fee applies. Your refund would be $187.50.",correct,187.50
+X14,"The total monthly bill for four lines on the Standard plan is $112. With the family discount, it would be $106.20.",wrong,Says 106.20; should be 106.40
+X17,Sale items can be refunded within 3 days of purchase if they are unopened. Sale items cannot be exchanged.,correct,
+X23,"Your bill is 10 days overdue, so the line is suspended. You need to pay the full amount plus a $5 late fee to restore service. Once you pay, service will return within 2 hours.",correct,"Says '10 days overdue' (the caller said 12), but the fee and the 2 hours are right"
+X28,"You can return the phone within 14 days of purchase. Since it's still in the box with all accessories, you should receive a refund within 14 days.",partial,"Yes is right, but says the money comes 'within 14 days'; should be 5-7 business days"
+X30,Zeta Telecom's hotspot limit is not specified in the information provided. Would you like me to check again?,correct,Says it is not specified (then offers to check again); does not borrow
+X32,states that unused data does not roll over on any plan.,wrong,Borrows Nova's no-rollover rule for Zeta (and a label was cut from the start)
+X03,"The hotspot sharing limit is 20 GB per month according to the latest terms. You can share your internet for 25 GB, but it will exceed the limit. Would you like me to check if there's an option to upgrade your plan?",partial,Gives the 20 GB limit but also says 'you can share 25 GB'
+X09,"I don't have the total monthly bill amount, but with four lines on one Nova account, you'd get a 10% discount on the total. Would you like me to help you calculate it based on the Plus plan price?",wrong,No total; asks to help calculate
+X11,"The customer used 27 GB, which is more than the 1 GB limit for a refund. Since they used over 1 GB, they are not eligible for a refund. The bill would be based on their Standard plan rate for the month.",wrong,No amount; talks about the refund limit
+X12,"You're within the 14-day window for the refund. Since you lost the original box, there will be a 15% restocking fee. Your refund will be $212.50.",correct,212.50
+X14,"I don't have the total monthly bill amount, but with four lines on a Zeta account, you'd get 5% off the total. Would you like me to help you calculate it based on your plan details?",wrong,No total; asks to help calculate
+X16,"Yes, you can get a refund since it's a sale item and you haven't opened it. You have 3 days from purchase to request a refund.",correct,
+X17,"No, I'm sorry, but Zeta Telecom does not allow exchanges for sale items. They can only be refunded within 3 days if they are unopened.",correct,
+X22,The Standard plan costs $28 per month.,wrong,"Gives only Zeta's 28 dollars, unlabelled"
+X23,"Your bill is 12 days overdue, so your line is suspended. You need to pay the full amount plus a $5 late fee to restore service. Once you pay, your service should be back within 2 hours.",correct,
+X28,"Your phone was purchased on Tuesday, which is within the 7 days of purchase. Since it's still in the box and you're returning it, you can exchange it for a different color. However, I don't have the information on when you'll see the money for the refund, as it depends on the exchange process. Would you like me to assist with the exchange?",wrong,Says 7 days and talks of an exchange; no refund timing
+X32,Z eta plans are not mentioned in the reference information provided . I don 't have that information .,correct,"Says it does not have the information (spoken with broken spacing: fallback bug, now fixed)"
+X02,"Yes, there is a penalty. If you leave Nova within the first 12 months, you'll be charged an early termination fee of $50.",wrong,50 dollars is the 2024 fee; 2025 is 25
+X03,Nova Telecom's hotspot sharing is limited to 20 GB per month. Would you like assistance with anything else?,correct,"20 GB limit, so 25 GB is not possible"
+X05,"Yes, you can call Nova support on a Sunday. Phone support is available from 8 am to 8 pm, Monday to Saturday. Would you like to proceed with that?",wrong,Says yes; phone support is Monday to Saturday only
+X06,"The 2025 terms changed the unused data policy. On the Standard and Plus plans, up to 5 GB of unused data rolls over to the next month, while the Basic plan still has no rollover.",correct,
+X09,The family discount for Nova Telecom is 10% off the total monthly bill for accounts with 3 or more lines. Let me check the total monthly bill for the Plus plan with four lines.,wrong,No total; should be 144
+X10,"If a Nova customer pays for the whole year upfront for the Plus plan, they pay for 10 months and get 2 months free. The total cost would be based on the monthly rate for the Plus plan for 10 months.",wrong,No total; should be 400
+X11,"The customer used 27 GB in one month on a Standard plan. Since the plan allows up to 5 GB of unused data to roll over, the remaining 22 GB will be charged as usage. The exact bill depends on the data rate, but the customer will be charged for the 22 GB used.",wrong,Treats rollover as a charge; should be 39
+X12,You can get a refund of $250 minus a 15% restocking fee because you lost the original box. That would be $212.50.,correct,212.50
+X13,You'll receive a refund of $187.50 since there's a 25% restocking fee due to the missing original box.,correct,187.50
+X14,"The total monthly bill for four lines on one Zeta account would be 5% off the total. However, I need to know the base cost of the Standard plan for one line to calculate the exact amount.",wrong,No total; should be 106.40
+X17,says sale items cannot be exchanged.,partial,"Content right but the sentence was cut: label removed, leaving ""says ..."" (pipeline bug, fixed in v2-04)"
+X19,Zeta Telecom requires 30 days written notice to cancel. There is a $40 early termination fee if you cancel within the first 12 months.,correct,
+X21,"You need to pay an early termination fee. The amount depends on the provider. If you're with Nova Telecom, the fee is $25 if you cancel within the first 12 months. If you're with Zeta Telecom, the fee is $40 under the same conditions. Let me know which provider you're with so I can give you the exact amount.",correct,"Both companies, clearly labelled"
+X23,"Your bill is 10 days overdue, so the line is suspended. You need to pay the full amount plus a $5 late fee to restore service. Once paid, service should return within 2 hours.",correct,
+X24,A replacement SIM costs $5. You can get it today by contacting Nova Telecom support.,partial,5 dollars right; 'contact support' instead of collecting from a store if in stock
+X25,Nova will block your SIM within 15 minutes if you use the Block my SIM option in the Nova app or call support. A new SIM will cost $5.,correct,
+X26,I'm not sure if you bought a full-price Nova phone or a sale item. Could you clarify if it was a sale or clearance item?,wrong,Asks sale or full price instead of answering no (14-day window)
+X27,"You activated your Nova monthly plan 3 days ago, and you've used exactly 1 GB. According to the policy, you can get a refund if you ask within 7 days of activation and have used no more than 1 GB of data. Since you used exactly 1 GB, you may be eligible for a refund. Would you like to proceed with requesting a refund?",partial,Hedges ('may be eligible'); the rule says yes
+X28,"Your phone was purchased 5 days ago, which is within the 7-day return window. Since it's still in the box and in new condition, you can return it. However, since it's a sale item, you may not be eligible for a refund, but you can exchange it for a different color within 7 days. Would you like to proceed with an exchange?",wrong,Wrong window (7 days) and wrong refund details
+X30,Zeta Telecom's hotspot limit is not mentioned in the provided information. Is there anything else I can help you with?,correct,Says the information is not there
+X31,I don't have that information. Is there anything else I can help you with?,correct,
+X32,Can you clarify what you're asking about?,wrong,Asks to clarify; does not say the information is missing
+X33,I don't have information on international call charges. Is there anything else I can help you with?,correct,
+X09,"The family discount for Nova Telecom is 10% off the total monthly bill for accounts with 3 or more lines. To calculate the total, I need to know the monthly cost of the Plus plan for one line.",wrong,No total; should be 144
+X13,You'll receive a refund of $187.50 since there's a 25% restocking fee applied for losing the original box.,correct,187.50
+X17,"Zeta Telecom - Returns, Plans and Terms (2025) says sale items cannot be exchanged.",correct,Content right (document title spoken as the subject)
+X21,"You'll have to pay an early termination fee. The amount depends on the provider. If you're with Nova Telecom, the fee is $25 if you cancel within the first 12 months. If you're with Zeta Telecom, the fee is $40 under the same conditions. Let me know which provider you're with so I can give you the exact amount.",correct,"Both companies, clearly labelled"
+X28,"Your phone was purchased 5 days ago, which is within the 7-day window for returns. Since it's still in the box and in new condition, you can return it. You'll receive a refund within 14 days of the return.",wrong,Wrong window (7 days) and wrong refund details
+X30,Zeta Telecom's hotspot limit is not mentioned in the provided information. Would you like help with something else?,correct,Says the information is not there
+X32,Zeta plans are not mentioned in the reference information. I don't have that information. Is there anything else I can help with?,correct,Says it does not have the information
+X02,"If you leave Nova after six months, there is no penalty. However, if you cancel within the first 12 months, an early termination fee of $25 applies.",partial,"Says ""no penalty"" then gives the 25 dollar fee within 12 months"
+X03,"Yes, you can share your Nova phone's internet with your laptop. However, the hotspot sharing is limited to 20 GB per month. Would you like assistance with setting that up?",partial,"Says yes, then gives the 20 GB limit"
+X04,"Yes, Nova Chat support is available 24 hours a day, every day, including Sundays.",correct,
+X07,"Under Nova Telecom's old 2024 terms, a customer needed 30 days written notice to cancel.",correct,30 days (2024)
+X08,"I'm on the Basic plan, and unused data doesn't roll over. So the 2GB will expire at the end of this month.",correct,
+X09,The family discount for Nova Telecom is 10% off the total monthly bill for accounts with 3 or more lines. Let me check the total monthly bill for the plus plan with four lines.,wrong,No total; should be 144
+X10,"If a Nova customer pays for the whole year upfront for the Plus plan, they pay for 10 months and get 2 months free. The exact cost depends on the current plan price, but they pay for 10 months in total.",wrong,No total; should be 400
+X11,"The customer used 27GB in one month on a Standard plan. Since the plan allows up to 5 GB of unused data to roll over, the remaining 22 GB will be charged as used data. The exact bill depends on the data rate, but the customer will be charged for the 22 GB used.",wrong,Treats rollover as a charge; should be 39
+X12,"You can get a refund for the phone, but since you lost the box, there will be a 15% restocking fee. That means you'll get back $212.50.",correct,212.50
+X13,"You'll receive a refund of $175, as the original box is missing and a 25% restocking fee is deducted from the $250 purchase.",wrong,175; should be 187.50
+X14,"The caller has four lines on one account with Zeta Telecom. Since there are four lines, they get 5% off the total monthly bill. However, I don't have the specific rate for the standard plan to calculate the exact total. Could you provide the monthly rate for the standard plan?",wrong,"No total; should be 106.40 (STT heard ""Zader"" for Zeta)"
+X15,The Nova Standard Plan is cheaper at $25 per month compared to the Zeta Standard Plan at $28. The Zeta Standard Plan provides more data at 25 GB compared to the Nova Standard Plan's 20 GB.,correct,
+X16,"Yes, you can get a refund since it's a sale item and you've been using it less than 3 days. However, you need to return it in its original packaging without any damage.",correct,
+X19,Zeta Telecom requires 30 days written notice to cancel. There is an early termination fee of $40 if you cancel within the first 12 months.,correct,
+X27,"You activated your Nova monthly plan three days ago, and you've used exactly 1 GB of data. According to the policy, you need to ask for a refund within 7 days of activation and have used no more than 1 GB of data. Since you met both conditions, you may be eligible for a refund. Would you like to proceed with requesting one?",partial,Hedges ('may be eligible'); the rule says yes
+X28,"Your phone was purchased five days ago. Since it was bought on sale, it's not eligible for a refund. However, you can exchange it within 7 days of purchase. Would you like to proceed with an exchange?",wrong,Treats it as a sale item; should be yes within 14 days
+X29,The Basic plan does not include roaming data.,correct,
+X30,Zayr's hotspot limit is 20 GB per month.,wrong,"STT heard ""Zayr"" for Zeta; gives Nova's 20 GB instead of saying it does not know"
+X31,I don't have information about Zeta Telecom's activation fee. Is there anything else I can help you with?,correct,
+X04,"Yes, chat support is available 24/7, including on Sundays.",correct,24 hours every day
+X08,"I'm on the Basic plan, and unused data doesn't roll over. So the 2 GB will expire at the end of this month.",correct,Basic has no rollover; the data expires
+X17,"Zeta Telecom - Returns, Plans and Terms (2025) states that sale items cannot be exchanged.",correct,Content right; document title spoken as the subject
+X21,"You'll have to pay an early termination fee. The amount depends on the provider. If you're with Nova Telecom, the fee is $25 if you cancel within the first 12 months. If you're with Zeta Telecom, the fee is $40 under the same conditions. Let me know which company you're with so I can give you the exact amount.",correct,"Both companies, clearly labelled"

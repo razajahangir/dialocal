@@ -1,0 +1,14 @@
+# Build the sibling checkout and tag it as RAG_IMAGE.
+#   docker compose -f docker-compose.yml -f docker-compose.build.yml build rag-service
+#   docker compose up -d rag-service
+services:
+  rag-service:
+    build:
+      context: ../ragferret
+      target: runtime
+    pull_policy: build
+  rag-prefetch:
+    build:
+      context: ../ragferret
+      target: runtime
+    pull_policy: build

@@ -1,0 +1,285 @@
+name: dialocal
+
+services:
+  # SIP PBX. Host networking avoids NAT problems with SIP/RTP (one-way or no audio).
+  asterisk:
+    build: ./asterisk
+    image: dialocal/asterisk:phase2
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      HOST_LAN_IP: ${HOST_LAN_IP:?set HOST_LAN_IP in .env}
+      SIP_PORT: ${SIP_PORT:-5060}
+      RTP_START: ${RTP_START:-10000}
+      RTP_END: ${RTP_END:-10099}
+      SIP_USER: ${SIP_USER:-1001}
+      SIP_PASSWORD: ${SIP_PASSWORD:?set SIP_PASSWORD in .env}
+      ASSISTANT_EXTEN: ${ASSISTANT_EXTEN:-600}
+      ECHO_TEST_EXTEN: ${ECHO_TEST_EXTEN:-601}
+      AUDIOSOCKET_ADDR: 127.0.0.1:${AUDIOSOCKET_PORT:-9092}
+    depends_on:
+      voice-service:
+        condition: service_healthy
+
+  # LLM: llama.cpp server on the GPU. OpenAI-compatible API on the internal Compose network only
+  # (no published ports, and the "llm-net" network has no route to the host, LAN or internet).
+  llm:
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda
+    restart: unless-stopped
+    command:
+      - --model
+      - /models/llm/${LLM_MODEL_FILE:-Qwen3-4B-Q4_K_M.gguf}
+      - --alias
+      - ${LLM_MODEL_NAME:-qwen3-4b}
+      - --n-gpu-layers
+      - "${LLM_GPU_LAYERS:-999}"        # all layers on the GPU
+      - --ctx-size
+      - "${LLM_CTX_SIZE:-4096}"
+      - --parallel
+      - "${LLM_PARALLEL:-1}"            # context is shared between parallel slots
+      - --flash-attn
+      - "on"
+      - --jinja
+      - --reasoning
+      - "off"                           # Qwen3 thinking off (requests also send enable_thinking=false)
+      - --reasoning-budget
+      - "0"                             # belt and braces: end any thinking block immediately
+      - --no-webui
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+    environment:
+      # Keep CUDA's compiled kernels between restarts. Without this, the first request after
+      # every start spends ~30 s compiling kernels for the GTX 1650 (prompt eval at ~1 s/token).
+      CUDA_CACHE_PATH: /cuda-cache
+      CUDA_CACHE_MAXSIZE: "2147483648"
+    volumes:
+      - models:/models:ro
+      - llm-cuda-cache:/cuda-cache
+    networks: [llm-net]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      # Healthy = model loaded AND one warm-up completion done (once per container start),
+      # so the first caller never waits for CUDA kernel compilation.
+      test:
+        - CMD-SHELL
+        - >-
+          curl -fsS http://127.0.0.1:8080/health >/dev/null &&
+          { [ -f /tmp/warm ] || { curl -fsS -m 110 -H 'Content-Type: application/json'
+          -d '{"messages":[{"role":"user","content":"hi"}],"max_tokens":1}'
+          http://127.0.0.1:8080/v1/chat/completions >/dev/null && touch /tmp/warm; }; }
+      interval: 10s
+      timeout: 120s
+      start_period: 180s
+      retries: 3
+
+  # One-off model download (needs internet):  docker compose --profile setup run --rm llm-download
+  llm-download:
+    image: dialocal/voice-service:phase4
+    profiles: [setup]
+    user: root
+    entrypoint: ["python", "-c"]
+    command:
+      - |
+        import os
+        from huggingface_hub import hf_hub_download
+        f = os.environ["LLM_MODEL_FILE"]
+        if os.path.exists(f"/models/llm/{f}"):
+            print("already downloaded:", f)
+        else:
+            print(hf_hub_download(os.environ["LLM_MODEL_REPO"], f, local_dir="/models/llm"))
+    environment:
+      LLM_MODEL_REPO: ${LLM_MODEL_REPO:-unsloth/Qwen3-4B-GGUF}
+      LLM_MODEL_FILE: ${LLM_MODEL_FILE:-Qwen3-4B-Q4_K_M.gguf}
+    volumes:
+      - models:/models
+    networks: [voice-net]
+
+  # Python voice service: AudioSocket server + HTTP status API.
+  voice-service:
+    build:
+      context: ./voice-service
+      target: runtime
+    image: dialocal/voice-service:phase4
+    restart: unless-stopped
+    environment: &voice-env
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      LOG_TRANSCRIPTS: ${LOG_TRANSCRIPTS:-false}
+      MAX_CONCURRENT_CALLS: ${MAX_CONCURRENT_CALLS:-1}
+      IDLE_TIMEOUT_S: ${IDLE_TIMEOUT_S:-10}
+      MAX_CALL_DURATION_S: ${MAX_CALL_DURATION_S:-900}
+      VAD_THRESHOLD: ${VAD_THRESHOLD:-0.5}
+      VAD_MIN_SPEECH_MS: ${VAD_MIN_SPEECH_MS:-250}
+      VAD_END_SILENCE_MS: ${VAD_END_SILENCE_MS:-400}
+      VAD_PREROLL_MS: ${VAD_PREROLL_MS:-300}
+      VAD_MAX_TURN_S: ${VAD_MAX_TURN_S:-30}
+      BARGE_IN_ENABLED: ${BARGE_IN_ENABLED:-true}
+      BARGE_IN_MIN_SPEECH_MS: ${BARGE_IN_MIN_SPEECH_MS:-250}
+      BARGE_IN_GRACE_MS: ${BARGE_IN_GRACE_MS:-300}
+      STT_MODEL: ${STT_MODEL:-small}
+      STT_DEVICE: ${STT_DEVICE:-cpu}
+      STT_COMPUTE_TYPE: ${STT_COMPUTE_TYPE:-int8}
+      STT_CPU_THREADS: ${STT_CPU_THREADS:-4}
+      STT_ALLOW_DOWNLOAD: ${STT_ALLOW_DOWNLOAD:-true}
+      STT_BEAM_SIZE: ${STT_BEAM_SIZE:-1}
+      STT_LANGUAGE: ${STT_LANGUAGE:-en}
+      STT_DETECT_LANGUAGE: ${STT_DETECT_LANGUAGE:-false}
+      STT_ALLOWED_LANGUAGES: ${STT_ALLOWED_LANGUAGES:-en}
+      STT_LANGUAGE_MIN_PROB: ${STT_LANGUAGE_MIN_PROB:-0.7}
+      LLM_BASE_URL: http://llm:8080/v1
+      LLM_MODEL_NAME: ${LLM_MODEL_NAME:-qwen3-4b}
+      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-150}
+      LLM_TEMPERATURE: ${LLM_TEMPERATURE:-0.7}
+      LLM_MAX_HISTORY_TURNS: ${LLM_MAX_HISTORY_TURNS:-8}
+      TTS_VOICE_EN: ${TTS_VOICE_EN:-af_heart}
+      TTS_SPEED: ${TTS_SPEED:-1.0}
+      TTS_CPU_THREADS: ${TTS_CPU_THREADS:-4}
+      TTS_KOKORO_MODEL_FILE: ${TTS_KOKORO_MODEL_FILE:-kokoro-v1.0.int8.onnx}
+      TTS_ALLOW_DOWNLOAD: ${TTS_ALLOW_DOWNLOAD:-true}
+      # Knowledge base: RagFerret /search once per caller turn. RAG_URL= (empty) turns it off.
+      RAG_URL: ${RAG_URL-http://rag-service:8080}
+      RAG_COLLECTION: ${RAG_COLLECTION:-nova}
+      RAG_API_KEY: ${RAG_API_KEY:-}
+      RAG_TOP_K: ${RAG_TOP_K:-3}
+      RAG_TIMEOUT_S: ${RAG_TIMEOUT_S:-1.5}
+      RAG_FOLLOWUP_WORDS: ${RAG_FOLLOWUP_WORDS:-4}
+    volumes:
+      - models:/models
+    depends_on:
+      llm:
+        condition: service_healthy   # model loaded and warmed up
+    ports:
+      # Bound to localhost only: Asterisk (host network) reaches it, the LAN does not.
+      - "127.0.0.1:${AUDIOSOCKET_PORT:-9092}:9092"
+      - "127.0.0.1:${HTTP_PORT:-8080}:8080"
+    networks: [voice-net, llm-net, rag-api]
+
+  # Test runner (not started by `up`):  docker compose --profile test run --rm voice-tests
+  voice-tests:
+    build:
+      context: ./voice-service
+      target: test
+    image: dialocal/voice-service:phase4-test
+    profiles: [test]
+    environment: *voice-env
+    volumes:
+      - models:/models
+    networks: [llm-net, rag-api]  # internal only: reaches the LLM and RAG, but has no internet (proves models are local)
+
+  # ---------- RAG (knowledge base). voice-service searches it once per caller turn. ----------
+  # PostgreSQL + pgvector. Internal network only: no published port, no internet.
+  rag-db:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: rag
+      POSTGRES_PASSWORD: ${RAG_DB_PASSWORD:?set RAG_DB_PASSWORD in .env}
+      POSTGRES_DB: rag
+    volumes:
+      - rag-db-data:/var/lib/postgresql/data
+    networks: [rag-net]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rag -d rag"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # RAG API. The image is RAG_IMAGE in .env (ghcr.io/razajahangir/ragferret:1 by default).
+  # To build the sibling checkout instead: docker compose -f docker-compose.yml -f docker-compose.build.yml build rag-service
+  rag-service:
+    image: ${RAG_IMAGE:?set RAG_IMAGE in .env}
+    pull_policy: missing
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://rag:${RAG_DB_PASSWORD:?set RAG_DB_PASSWORD in .env}@rag-db:5432/rag
+      LOG_LEVEL: ${RAG_LOG_LEVEL:-INFO}
+      RAG_API_KEY: ${RAG_API_KEY:-}
+      RAG_ALLOW_NO_AUTH: ${RAG_ALLOW_NO_AUTH:-false}
+      EMBEDDING_PROVIDER: ${RAG_EMBEDDING_PROVIDER:-local}
+      EMBEDDING_MODEL: ${RAG_EMBEDDING_MODEL:-BAAI/bge-m3}
+      EMBEDDING_DIM: ${RAG_EMBEDDING_DIM:-1024}
+      EMBEDDING_BASE_URL: ${RAG_EMBEDDING_BASE_URL:-}
+      EMBEDDING_API_KEY: ${RAG_EMBEDDING_API_KEY:-}
+      LOCAL_MODEL_FILE: ${RAG_LOCAL_MODEL_FILE:-onnx/model_quantized.onnx}
+      ALLOW_DOWNLOAD: "false"   # the model comes only from rag-prefetch (see below)
+      EMBED_THREADS: ${RAG_EMBED_THREADS:-4}
+      CHUNK_TOKENS: ${RAG_CHUNK_TOKENS:-300}
+      CHUNK_OVERLAP_RATIO: ${RAG_CHUNK_OVERLAP_RATIO:-0.3}
+      FTS_LANGUAGE: ${RAG_FTS_LANGUAGE:-english}
+      HYBRID_ENABLED: ${RAG_HYBRID_ENABLED:-true}
+      # Reranker: RAG_RERANKER=local turns it on, none turns it off (then: docker compose up -d rag-service).
+      RERANKER: ${RAG_RERANKER:-none}
+      RERANK_MODEL_REPO: ${RAG_RERANK_MODEL_REPO:-Xenova/bge-reranker-base}
+      RERANK_MODEL_FILE: ${RAG_RERANK_MODEL_FILE:-onnx/model_quantized.onnx}
+      RERANK_CANDIDATES: ${RAG_RERANK_CANDIDATES:-10}
+      RERANK_MIN_SCORE: ${RAG_RERANK_MIN_SCORE:-0.1}
+      RERANK_MIN_KEEP: ${RAG_RERANK_MIN_KEEP:-0}
+      RERANK_THREADS: ${RAG_RERANK_THREADS:-4}
+    volumes:
+      - rag-models:/models
+    depends_on:
+      rag-db:
+        condition: service_healthy
+    ports:
+      # Bound to localhost only: the LAN cannot reach it. (A port can't be published from an
+      # internal-only network, so rag-service also joins the small "rag-host" network.)
+      - "127.0.0.1:${RAG_PORT:-8090}:8080"
+    networks: [rag-net, rag-host, rag-api]
+
+  # One-off model download (needs internet) into the rag-models volume: BGE-M3 (~590 MB), plus
+  # the reranker (~280 MB) when RAG_RERANKER=local:
+  #   docker compose --profile setup run --rm rag-prefetch
+  rag-prefetch:
+    image: ${RAG_IMAGE:?set RAG_IMAGE in .env}
+    pull_policy: missing
+    profiles: [setup]
+    command: ["python", "-m", "rag_service", "prefetch"]
+    environment:
+      LOCAL_MODEL_FILE: ${RAG_LOCAL_MODEL_FILE:-onnx/model_quantized.onnx}
+      RERANKER: ${RAG_RERANKER:-none}
+      RERANK_MODEL_REPO: ${RAG_RERANK_MODEL_REPO:-Xenova/bge-reranker-base}
+      RERANK_MODEL_FILE: ${RAG_RERANK_MODEL_FILE:-onnx/model_quantized.onnx}
+    volumes:
+      - rag-models:/models
+    networks: [rag-host]
+
+  # Tests (not started by `up`):  docker compose --profile test run --rm rag-tests
+  # Uses its own database "rag_test" on rag-db (created if missing), never the real "rag" one.
+  rag-tests:
+    build:
+      context: ../ragferret
+      target: test
+    image: dialocal/ragferret:1.0.0-test
+    profiles: [test]
+    environment:
+      RAG_TEST_DATABASE_URL: postgresql://rag:${RAG_DB_PASSWORD:?set RAG_DB_PASSWORD in .env}@rag-db:5432/rag_test
+      MODEL_DIR: /models
+    volumes:
+      - rag-models:/models:ro
+    depends_on:
+      rag-db:
+        condition: service_healthy
+    networks: [rag-net]   # internal only: no internet, so nothing can be downloaded during tests
+
+networks:
+  voice-net:
+  llm-net:
+    internal: true   # no external connectivity, no published ports
+  rag-net:
+    internal: true   # rag-db <-> rag-service; no internet
+  rag-api:
+    internal: true   # voice-service -> rag-service only (voice-service cannot reach rag-db); no internet
+  rag-host:          # only to publish rag-service on 127.0.0.1 and for the one-off model download
+
+volumes:
+  models:          # Whisper, LLM and TTS model files; downloaded once
+  llm-cuda-cache:  # compiled CUDA kernels for the llm service (safe to delete; rebuilt in ~30 s)
+  rag-models:      # BGE-M3 ONNX model for RagFerret (~590 MB); downloaded once by rag-prefetch
+  rag-db-data:     # RagFerret PostgreSQL data (collections, documents, chunks, vectors)

@@ -1,0 +1,23 @@
+[general]
+static = yes
+writeprotect = yes
+
+[globals]
+
+; Calls from the registered softphone land here.
+[from-softphone]
+; AI assistant: hand the call to the voice service over AudioSocket (8 kHz, 16-bit mono slin).
+exten => ${ASSISTANT_EXTEN},1,NoOp(Call to voice assistant from ${CALLERID(num)})
+ same => n,Answer()
+ same => n,Set(CALL_UUID=${SHELL(head -c 36 /proc/sys/kernel/random/uuid)})
+ same => n,NoOp(AudioSocket call ${CALL_UUID} -> ${AUDIOSOCKET_ADDR})
+ same => n,AudioSocket(${CALL_UUID},${AUDIOSOCKET_ADDR})
+ same => n,Hangup()
+
+; Built-in Asterisk echo (no voice service involved) - for isolating SIP/RTP problems.
+exten => ${ECHO_TEST_EXTEN},1,Answer()
+ same => n,Echo()
+ same => n,Hangup()
+
+exten => i,1,Hangup()
+exten => t,1,Hangup()

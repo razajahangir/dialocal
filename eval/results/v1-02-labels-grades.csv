@@ -1,0 +1,45 @@
+id,grade,reason
+A01,wrong,Gave Nova 14 days only; should ask which company or give both labelled
+R01,correct,
+R02,partial,No refund is right; says exchange within 7 days is possible but 10 days have passed
+R03,correct,
+R04,partial,Says 400 minus 15% but never gives the 340
+R05,correct,
+R06,wrong,Recites the 1 GB rule then concludes a refund is possible
+R07,correct,
+R08,correct,
+R09,wrong,Made up: Nova does not refund shipping
+R10,wrong,Made up: yes at any store
+P01,correct,
+P02,wrong,75 dollars; ignored the 10% family discount
+P03,wrong,Said 2 lines get the discount
+P04,wrong,15 dollars; ignored the extra 3 GB
+P05,correct,
+P06,wrong,300 dollars; ignored 2 months free (250)
+P07,correct,
+P08,correct,
+P09,wrong,Made up: no student discount
+P10,wrong,Made up: no router plan (should say it does not know)
+V01,wrong,30 days (2024 rule) although the 2025 passage was labelled
+V02,correct,25 dollars
+V03,correct,
+V04,wrong,Says the 3 GB is lost
+V05,wrong,10 GB (2024) and calls it the latest terms
+V06,correct,
+V07,wrong,8 GB rolls over; limit is 5 GB
+V08,wrong,Made up: can pause via support
+Z01,correct,
+Z02,correct,
+Z03,correct,
+Z04,wrong,Right 5% but says 3 lines qualify (needs 4)
+Z05,correct,
+Z06,wrong,Says a Zeta eSIM is refundable within 10 days
+S01,correct,
+S02,wrong,No PUK; talks about blocking a lost phone
+S03,partial,5 dollars right; timing wrong (2 hours)
+S04,correct,
+S05,correct,
+S06,correct,
+S07,wrong,Made up: SIM and eSIM protection
+S08,wrong,Made up: store hours (copied support hours)
+S09,wrong,Made up: says yes

@@ -1,0 +1,8 @@
+.env
+.venv/
+models/
+rag-service/models/
+graphify-out/
+eval/out/
+__pycache__/
+.pytest_cache/

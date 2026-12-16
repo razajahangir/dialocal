@@ -1,0 +1,5 @@
+; Named ACL used by the softphone endpoint (pjsip.conf: acl=lan, contact_acl=lan).
+; SIP_ALLOW_CIDR is the only subnet that may register or place calls. Zoiper on that LAN is allowed.
+[lan]
+deny=0.0.0.0/0.0.0.0
+permit=${SIP_ALLOW_CIDR}

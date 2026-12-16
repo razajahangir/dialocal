@@ -1,0 +1,38 @@
+; ---------- Transport ----------
+[transport-udp]
+type = transport
+protocol = udp
+bind = ${HOST_LAN_IP}:${SIP_PORT}
+external_media_address = ${HOST_LAN_IP}
+external_signaling_address = ${HOST_LAN_IP}
+local_net = 127.0.0.0/8
+
+; ---------- Softphone account ----------
+[${SIP_USER}]
+type = endpoint
+transport = transport-udp
+context = from-softphone
+disallow = all
+; Phone leg uses G.711; Asterisk converts to 8 kHz slin for AudioSocket.
+allow = ulaw,alaw
+auth = ${SIP_USER}-auth
+aors = ${SIP_USER}
+acl = lan
+contact_acl = lan
+direct_media = no
+rtp_symmetric = yes
+force_rport = yes
+rewrite_contact = yes
+dtmf_mode = rfc4733
+
+[${SIP_USER}-auth]
+type = auth
+auth_type = userpass
+username = ${SIP_USER}
+password = ${SIP_PASSWORD}
+
+[${SIP_USER}]
+type = aor
+max_contacts = 1
+remove_existing = yes
+qualify_frequency = 30
