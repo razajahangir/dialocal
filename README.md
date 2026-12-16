@@ -14,28 +14,19 @@
 
 Dialocal answers a phone extension on your own machine. English only. One call at a time. Docker Compose. No external AI API, and call audio is not saved.
 
-Dial **600** from a softphone on the same LAN. Extension **601** is Asterisk's echo, for checking the phone itself.
-
-## Start
+## Install
 
 ```bash
-cp .env.example .env          # set HOST_LAN_IP (hostname -I)
-./scripts/setup-env.sh        # fills an empty SIP password, RAG key, and database password
-docker compose --profile setup run --rm llm-download
-docker compose up -d --build
-curl -s localhost:8080/health
+curl -fsSL https://raw.githubusercontent.com/razajahangir/dialocal/main/install.sh | bash
 ```
+
+Needs Docker (Compose v2), git, python3, curl, and an NVIDIA GPU with the Container Toolkit. The script clones into `~/dialocal`, picks an LLM for your GPU, opens SIP/RTP firewall rules when it can, builds local images, downloads models once, starts the stack, and runs a health check. Re-runs keep existing `.env` secrets and model volumes.
+
+Already cloned? `./install.sh` · later: `./install.sh --doctor` · swap model: `./install.sh --reconfigure` · site hosting: [docs/WEB_INSTALL.md](docs/WEB_INSTALL.md).
+
+Dial **600** from a softphone on the same LAN (UDP). Extension **601** is Asterisk echo. Zoiper/Linphone: server `HOST_LAN_IP`, port 5060, user `1001`, password `SIP_PASSWORD` in `.env`. Codecs PCMU or PCMA. STUN, ICE, and SRTP off.
 
 The first start also downloads Whisper and Kokoro. After that, they load from disk.
-
-**Phone:** Zoiper or Linphone, UDP, server `HOST_LAN_IP`, port 5060, user `1001`, password from `SIP_PASSWORD`. Codecs PCMU or PCMA. Turn STUN, ICE, and SRTP off.
-
-If the firewall is on:
-
-```bash
-sudo ufw allow from 192.168.1.0/24 to any port 5060 proto udp
-sudo ufw allow from 192.168.1.0/24 to any port 10000:10099 proto udp
-```
 
 ## What a call does
 
@@ -53,7 +44,7 @@ Softphone  --SIP-->  Asterisk  --AudioSocket-->  voice-service
 | [RagFerret](https://github.com/razajahangir/ragferret) | Finds passages in your documents. Compose service name stays `rag-service`. |
 | Postgres | Stores those documents. Not published to the network. |
 
-On a GTX 1650 (4 GB), temperature 0: **71%** of 77 golden questions, and about **4 seconds** to the first spoken word. Details are in [eval/benchmarks/qwen3-4b-q4-rerank-setups.md](eval/benchmarks/qwen3-4b-q4-rerank-setups.md).
+Benchmarks live in [llm-evals](https://github.com/razajahangir/llm-evals). Dialocal does not ship eval corpora.
 
 ## Limits
 
@@ -64,17 +55,21 @@ On a GTX 1650 (4 GB), temperature 0: **71%** of 77 golden questions, and about *
 
 ## Knowledge base
 
-Dialocal pulls [RagFerret](https://github.com/razajahangir/ragferret) as `RAG_IMAGE` (default `ghcr.io/razajahangir/ragferret:1`).
+Dialocal pulls [RagFerret](https://github.com/razajahangir/ragferret) as `RAG_IMAGE` (default `ghcr.io/razajahangir/ragferret:1`). Upload **your** documents; nothing is preloaded.
 
 ```bash
-docker compose --profile setup run --rm rag-prefetch   # once: embedding model and reranker
-docker compose up -d rag-db rag-service
-curl -s 127.0.0.1:8090/health/ready
+# After install (rag-service healthy), create a collection matching RAG_COLLECTION in .env (default: docs):
+curl -s -XPOST 127.0.0.1:8090/collections \
+  -H "Authorization: Bearer $RAG_API_KEY" -H 'content-type: application/json' \
+  -d '{"name": "docs", "fts_language": "english"}'
+curl -s -XPOST 127.0.0.1:8090/collections/docs/documents \
+  -H "Authorization: Bearer $RAG_API_KEY" \
+  -F files=@your-policy.md -F files=@your-faq.md
 ```
 
-Sample clinic documents and the load commands are in [knowledge-base/](knowledge-base/README.md). Set `RAG_URL=` (empty) to answer with no documents.
+Set `RAG_URL=` (empty) to answer with no documents.
 
-To build the sibling checkout instead of pulling:
+To build the sibling RagFerret checkout instead of pulling:
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.build.yml build rag-service
@@ -87,19 +82,6 @@ To upgrade, change the `RAG_IMAGE` tag, then:
 docker compose pull rag-service
 docker compose up -d rag-service
 ```
-
-Re-run the golden sets at temperature 0 afterward. Setup C is `RAG_RERANKER=local`, `RAG_RERANK_MIN_SCORE=0.1`, and `RAG_RERANK_MIN_KEEP=2`. The published score is 55/77.
-
-```bash
-docker compose run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v ./eval:/srv/eval voice-tests \
-    python eval/run_golden.py eval/golden/v1/golden_questions.csv eval/results/v1-check
-docker compose run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v ./eval:/srv/eval voice-tests \
-    python eval/run_golden.py eval/golden/v2/golden_questions_v2.csv eval/results/v2-check
-python3 eval/score_runs.py score eval/results/v1-answer-grades.csv v1=v1-check
-python3 eval/score_runs.py score eval/results/v2-answer-grades.csv v2=v2-check
-```
-
-New answer wordings have to be graded into the CSV files before `score` accepts them. `eval/score_runs.py todo` lists those.
 
 ## How a turn works
 

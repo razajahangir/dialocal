@@ -127,7 +127,7 @@ def test_label_at_end_of_delta_waits_for_next_text():
 
 
 def test_file_name_label_is_spoken_without_extension():
-    assert _reply("[nova_service_terms.md, page 3] says", " 14 days.") == "nova service terms says 14 days."
+    assert _reply("[policy_terms.md, page 3] says", " 14 days.") == "policy terms says 14 days."
 
 
 def test_interrupted_marker_is_never_spoken():

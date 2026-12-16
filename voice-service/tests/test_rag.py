@@ -27,12 +27,12 @@ class FakeRag:
     def handler(self, request: httpx.Request) -> httpx.Response:
         body = json.loads(request.content)
         self.queries.append(body["query"])
-        assert body["collection"] == "clinic" and body["top_k"] == 3
+        assert body["collection"] == "docs" and body["top_k"] == 3
         if self.timeout:
             raise httpx.ReadTimeout("slow", request=request)
         if self.status != 200:
             return httpx.Response(self.status, text="boom")
-        return httpx.Response(200, json={"collection": "clinic", "query": body["query"], "mode": "hybrid",
+        return httpx.Response(200, json={"collection": "docs", "query": body["query"], "mode": "hybrid",
                                          "hits": self.hits, "timings_ms": {"embed": 20.0, "search": 8.0}})
 
     def client(self, settings: Settings) -> RagClient:
@@ -40,7 +40,7 @@ class FakeRag:
 
 
 async def call(texts, rag: FakeRag | None, reply="On Saturdays we open from ten to one."):
-    s = Settings(rag_url="", rag_collection="clinic", rag_top_k=3)
+    s = Settings(rag_url="", rag_collection="docs", rag_top_k=3)
     llm = ScriptedLLM([reply])
     manager = fake_manager(s, llm.client(s), tts=FakeTTS())
     manager.rag = rag.client(s) if rag else None

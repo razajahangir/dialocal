@@ -127,7 +127,7 @@ def _spoken_title(label: str) -> str:
     title = " ".join(label.split(" > ")[0].split())
     if not title or title.lower().startswith("interrupted"):
         return ""
-    if " > " not in label and re.fullmatch(r"[\w.-]+\.\w{2,5}(, .*)?", title):  # "nova_terms.md, page 3"
+    if " > " not in label and re.fullmatch(r"[\w.-]+\.\w{2,5}(, .*)?", title):  # "policy.md, page 3"
         title = re.sub(r"[_-]+", " ", title.split(",")[0].rsplit(".", 1)[0]).strip()
     return title
 

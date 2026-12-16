@@ -145,7 +145,7 @@ services:
       TTS_ALLOW_DOWNLOAD: ${TTS_ALLOW_DOWNLOAD:-true}
       # Knowledge base: RagFerret /search once per caller turn. RAG_URL= (empty) turns it off.
       RAG_URL: ${RAG_URL-http://rag-service:8080}
-      RAG_COLLECTION: ${RAG_COLLECTION:-nova}
+      RAG_COLLECTION: ${RAG_COLLECTION:-docs}
       RAG_API_KEY: ${RAG_API_KEY:-}
       RAG_TOP_K: ${RAG_TOP_K:-3}
       RAG_TIMEOUT_S: ${RAG_TIMEOUT_S:-1.5}

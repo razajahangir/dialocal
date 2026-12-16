@@ -84,7 +84,7 @@ class Settings(BaseSettings):
 
     # ---------- RAG (knowledge base: rag-service /search, once per caller turn) ----------
     rag_url: str = ""  # e.g. http://rag-service:8080; empty = knowledge base off
-    rag_collection: str = "clinic"
+    rag_collection: str = "docs"
     rag_api_key: SecretStr | None = None  # only if rag-service has RAG_API_KEY set
     rag_top_k: int = Field(default=3, ge=1, le=10)  # passages put into the prompt
     rag_timeout_s: float = Field(default=1.5, gt=0)  # slower than this: answer without the knowledge base (reranker ~0.4 s)

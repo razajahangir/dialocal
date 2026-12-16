@@ -4,7 +4,7 @@ Dialocal is a single-machine phone assistant. The defaults assume the host, the 
 
 ## How it is meant to run
 
-`./scripts/setup-env.sh` copies `.env.example` when `.env` is missing and fills an empty `SIP_PASSWORD`, `RAG_API_KEY`, and `RAG_DB_PASSWORD`. `SIP_PASSWORD` has to be at least 12 characters. RagFerret exits on startup when `RAG_API_KEY` is empty, unless `RAG_ALLOW_NO_AUTH=true`. Leave that flag false.
+`./install.sh` (or `./scripts/setup-env.sh`) copies `.env.example` when `.env` is missing and fills an empty `SIP_PASSWORD`, `RAG_API_KEY`, and `RAG_DB_PASSWORD`. Existing non-empty values are never rotated on a re-run. If an old `dialocal_rag-db-data` volume exists while `RAG_DB_PASSWORD` is empty, `install.sh` asks whether to keep the data (ALTER password in-place) or drop that volume; `setup-env.sh` alone refuses to invent a mismatched password. `SIP_PASSWORD` has to be at least 12 characters. RagFerret exits on startup when `RAG_API_KEY` is empty, unless `RAG_ALLOW_NO_AUTH=true`. Leave that flag false.
 
 voice-service (`8080`, `9092`) and the RagFerret container (Compose service `rag-service`, port `8090`) are published on `127.0.0.1` only. The LLM and Postgres stay on internal Docker networks and are not published. RagFerret checks the API key with a constant-time compare. `/health` stays open so a local probe can run without the key. Prefetch of the embedding model does not send the key.
 
