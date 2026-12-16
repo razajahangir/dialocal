@@ -1,96 +1,94 @@
-# Dialocal
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/dialocal-logo-dark.png">
+    <img alt="Dialocal. Your phone line, answered by AI that never leaves your server." src="docs/dialocal-logo-light.png" width="720">
+  </picture>
+</p>
 
-Dialocal is an on-prem English phone assistant. It answers one call at a time on a single machine, in Docker Compose, with no external AI APIs. Call audio is not stored.
+<p align="center">
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-f97316"></a>
+  <a href="voice-service/pyproject.toml"><img alt="Python 3.12" src="https://img.shields.io/badge/python-3.12-3776AB"></a>
+  <a href="https://github.com/razajahangir/dialocal/actions/workflows/test.yml"><img alt="Test status" src="https://img.shields.io/github/actions/workflow/status/razajahangir/dialocal/test.yml?branch=main&label=tests"></a>
+  <a href="https://github.com/razajahangir/ragferret"><img alt="Knowledge base: RagFerret" src="https://img.shields.io/badge/knowledge%20base-RagFerret-111111"></a>
+</p>
 
-![Demo: a call to extension 600](docs/demo.gif)
+Dialocal answers a phone extension on your own machine. English only. One call at a time. Docker Compose. No external AI API, and call audio is not saved.
 
-That picture is a placeholder. A short recording of a call to extension 600 goes in `docs/demo.gif`.
+Dial **600** from a softphone on the same LAN. Extension **601** is Asterisk's echo, for checking the phone itself.
 
-## Architecture
-
-```
-Softphone ──SIP/RTP (G.711)──► Asterisk ──AudioSocket (8 kHz slin, 20 ms frames)──► voice-service
-                                                                                         │
-   Silero VAD → Faster-Whisper small (CPU) → knowledge-base search (RagFerret)           │
-   → Qwen3 4B Q4 on llama.cpp (GPU, streamed) → sentence splitter → Kokoro TTS (CPU)     │
-   → 8 kHz frames back to the caller ◄───────────────────────────────────────────────────┘
-```
-
-| Service | What it does | Network |
-|---|---|---|
-| `asterisk` | SIP PBX. Extension **600** is the assistant; **601** is Asterisk's own echo, for checking SIP/RTP alone | host: UDP 5060, UDP 10000–10099 |
-| `voice-service` | Python asyncio: AudioSocket server + `GET /health` | 127.0.0.1:9092, 127.0.0.1:8080; `rag-api` (internal) to reach `rag-service` |
-| `llm` | llama.cpp server, all layers on the GPU | internal `llm-net` only, no ports, no internet |
-| `rag-service` | RagFerret: upload documents, hybrid search (BGE-M3 + pgvector + full text). Searched once per caller turn | 127.0.0.1:8090; `rag-net`, `rag-api` (internal) |
-| `rag-db` | PostgreSQL 17 + pgvector for RagFerret | internal `rag-net` only, no ports, no internet |
-
-## Benchmark
-
-Measured with Qwen3-4B Q4 at temperature 0 and reranker setup C, on a GTX 1650 with 4 GB:
-
-- **71%** of 77 golden questions (55 correct). The sets and the comparison are in [eval/benchmarks/qwen3-4b-q4-rerank-setups.md](eval/benchmarks/qwen3-4b-q4-rerank-setups.md).
-- About **4 seconds** from the end of the caller's sentence to the first spoken word.
-
-## Limitations
-
-- One call at a time. A further caller hears that all lines are busy, then the call hangs up.
-- SIP is cleartext on the LAN, and SRTP is off.
-- English only.
-- The knowledge base is trusted. Text uploaded to it is context the assistant can say back.
-
-## Running it
+## Start
 
 ```bash
-cp .env.example .env        # set HOST_LAN_IP (hostname -I)
-./scripts/setup-env.sh      # fills empty SIP_PASSWORD, RAG_API_KEY and RAG_DB_PASSWORD
-docker compose --profile setup run --rm llm-download   # once: the LLM model (~2.5 GB; needs ~3.1 of the GPU's 4 GB free)
+cp .env.example .env          # set HOST_LAN_IP (hostname -I)
+./scripts/setup-env.sh        # fills an empty SIP password, RAG key, and database password
+docker compose --profile setup run --rm llm-download
 docker compose up -d --build
 curl -s localhost:8080/health
-docker compose logs -f voice-service
 ```
 
-The first start also downloads Whisper (~465 MB) and Kokoro into the `models` volume. After that, everything loads from disk.
+The first start also downloads Whisper and Kokoro. After that, they load from disk.
 
-If the firewall is on, allow the softphone in from your LAN:
+**Phone:** Zoiper or Linphone, UDP, server `HOST_LAN_IP`, port 5060, user `1001`, password from `SIP_PASSWORD`. Codecs PCMU or PCMA. Turn STUN, ICE, and SRTP off.
+
+If the firewall is on:
 
 ```bash
 sudo ufw allow from 192.168.1.0/24 to any port 5060 proto udp
 sudo ufw allow from 192.168.1.0/24 to any port 10000:10099 proto udp
 ```
 
-**Softphone (Zoiper / Linphone):** server `HOST_LAN_IP`, port 5060 over **UDP**, user `1001`, password `SIP_PASSWORD`, codecs PCMU/PCMA. Turn STUN, ICE and SRTP off. Dial **600**. Asterisk listens for SIP only on `HOST_LAN_IP`, and accepts registrations from `SIP_ALLOW_CIDR` (empty means the /24 of that address, so a Zoiper on the same LAN still registers).
+## What a call does
 
-### Knowledge base (RAG)
-
-The knowledge base is [RagFerret](https://github.com/razajahangir/ragferret), the image named by `RAG_IMAGE` (default `ghcr.io/razajahangir/ragferret:1`). Dialocal talks to it over HTTP. The Compose service stays `rag-service` (`RAG_URL=http://rag-service:8080`). A checkout for local builds lives at `../ragferret`; its API is `docs/api.md` in that checkout.
-
-```bash
-docker compose --profile setup run --rm rag-prefetch   # once: BGE-M3 ONNX model (~590 MB) + reranker (~280 MB)
-docker compose up -d rag-db rag-service
-curl -s 127.0.0.1:8090/health/ready                     # API docs: http://127.0.0.1:8090/docs
-docker compose --profile test run --rm rag-tests        # tests (own "rag_test" database, no internet)
+```
+Softphone  --SIP-->  Asterisk  --AudioSocket-->  voice-service
+                                                    |
+                    listen  ->  transcribe  ->  search your docs  ->  answer  ->  speak
 ```
 
-`RAG_DB_PASSWORD` must be set in `.env`. The other `RAG_*` settings are in `.env.example`.
+| Piece | Job |
+|---|---|
+| Asterisk | SIP on your LAN address. **600** is the assistant. **601** is echo. |
+| voice-service | One call pipeline: VAD, Whisper, search, the model, Kokoro. Health check on 127.0.0.1:8080. |
+| llama.cpp | Qwen3 4B, on the GPU. Not published to the network. |
+| [RagFerret](https://github.com/razajahangir/ragferret) | Finds passages in your documents. Compose service name stays `rag-service`. |
+| Postgres | Stores those documents. Not published to the network. |
 
-To build the sibling checkout and tag it as `RAG_IMAGE` instead of pulling:
+On a GTX 1650 (4 GB), temperature 0: **71%** of 77 golden questions, and about **4 seconds** to the first spoken word. Details are in [eval/benchmarks/qwen3-4b-q4-rerank-setups.md](eval/benchmarks/qwen3-4b-q4-rerank-setups.md).
+
+## Limits
+
+- A second caller hears that all lines are busy, then the call hangs up.
+- SIP is cleartext on the LAN. SRTP is off.
+- English only.
+- The knowledge base is trusted. The assistant can say back what you upload.
+
+## Knowledge base
+
+Dialocal pulls [RagFerret](https://github.com/razajahangir/ragferret) as `RAG_IMAGE` (default `ghcr.io/razajahangir/ragferret:1`).
+
+```bash
+docker compose --profile setup run --rm rag-prefetch   # once: embedding model and reranker
+docker compose up -d rag-db rag-service
+curl -s 127.0.0.1:8090/health/ready
+```
+
+Sample clinic documents and the load commands are in [knowledge-base/](knowledge-base/README.md). Set `RAG_URL=` (empty) to answer with no documents.
+
+To build the sibling checkout instead of pulling:
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.build.yml build rag-service
 docker compose up -d rag-service
 ```
 
-### Upgrading RagFerret
-
-1. Change the tag on `RAG_IMAGE` in `.env`, for example `ghcr.io/razajahangir/ragferret:1.1.0`.
-2. Pull that image and restart the service:
+To upgrade, change the `RAG_IMAGE` tag, then:
 
 ```bash
 docker compose pull rag-service
 docker compose up -d rag-service
 ```
 
-3. Run both golden sets at temperature 0. Setup C is `RAG_RERANKER=local`, `RAG_RERANK_MIN_SCORE=0.1`, and `RAG_RERANK_MIN_KEEP=2`. The published score is 55/77.
+Re-run the golden sets at temperature 0 afterward. Setup C is `RAG_RERANKER=local`, `RAG_RERANK_MIN_SCORE=0.1`, and `RAG_RERANK_MIN_KEEP=2`. The published score is 55/77.
 
 ```bash
 docker compose run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v ./eval:/srv/eval voice-tests \
@@ -101,87 +99,72 @@ python3 eval/score_runs.py score eval/results/v1-answer-grades.csv v1=v1-check
 python3 eval/score_runs.py score eval/results/v2-answer-grades.csv v2=v2-check
 ```
 
-New answer wordings have to be graded into the CSV files before `score` will accept them. `eval/score_runs.py todo` lists those.
+New answer wordings have to be graded into the CSV files before `score` accepts them. `eval/score_runs.py todo` lists those.
 
-Calls search the `RAG_COLLECTION` collection (default `clinic`). Sample documents and the commands to load them are in [knowledge-base/](knowledge-base/README.md). Set `RAG_URL=` (empty) to turn the knowledge base off.
+## How a turn works
 
-## How a call works (`voice-service/app/`)
+Speech starts after 250 ms above the VAD threshold and ends after 400 ms of silence. A short follow-up, four words or fewer, is searched together with the previous caller turn ("and on Sundays?").
+
+The top 3 passages go into that turn's user message only. If search is down or slower than 0.8 s, the turn is answered without them.
+
+The reply is spoken sentence by sentence while the model is still writing. History stays in memory for the call, up to 8 exchanges.
+
+If the caller talks for 250 ms during playback, the assistant stops in the same audio frame. Coughs are ignored. The first 300 ms of playback ignores the VAD, so line echo does not cut the reply off.
 
 | File | Role |
 |---|---|
 | `audiosocket.py` | AudioSocket frame format |
-| `session.py` | `CallManager` (one task per call) and `CallPipeline` (turns, replies, barge-in, paced playback) |
-| `vad.py` | Silero VAD stream and the turn detector |
-| `stt.py` | Whisper, English only (language detection is off) |
-| `rag.py` | RagFerret `/search` client: passages for the turn's prompt, never raises |
-| `llm.py` | Streaming llama.cpp client, `<think>` filter, per-call history |
-| `sentences.py` | Splits streamed text into sentences (EN/ES rules) and strips markdown/emoji |
-| `tts.py` | Kokoro synthesis and conversion to 8 kHz 20 ms frames |
-| `config.py` | All settings (environment variables, see `.env.example`) |
+| `session.py` | One task per call: turns, replies, barge-in, playback |
+| `vad.py` | Silero VAD and the turn detector |
+| `stt.py` | Whisper, English only |
+| `rag.py` | RagFerret `/search`. It never raises. |
+| `llm.py` | Streaming llama.cpp client |
+| `sentences.py` | Splits the stream into sentences |
+| `tts.py` | Kokoro, then 8 kHz frames |
+| `config.py` | Settings from `.env` |
 
-- **Turns:** speech starts after 250 ms above the VAD threshold, and the turn ends after 400 ms of silence. 300 ms of pre-roll is kept so the first syllable isn't lost.
-- **Language:** English only. Every turn is transcribed as English and the assistant replies in English.
-- **Knowledge base:** after each transcribed turn, RagFerret `/search` runs on the caller's words (a turn of 4 words or fewer also includes the previous caller turn, so "and on Sundays?" still finds the opening hours). The top 3 passages go into that turn's user message only, never the system prompt or history. The system prompt tells the LLM to answer company questions only from them. If RagFerret is down or slower than 0.8 s, the turn is answered without it.
-- **Replies:** the reply is split into sentences as it streams, so the first sentence is synthesised and playing while the LLM is still writing. TTS works at most 3 s ahead of playback.
-- **History:** kept per call, in memory, up to 8 exchanges. Past that, the oldest half is dropped in one go, so llama.cpp can keep reusing its prompt cache.
-- **Barge-in:** 250 ms of caller speech while the assistant is talking stops playback in the same 20 ms frame and cancels the LLM stream. Only the sentences actually heard go into the history, marked `[interrupted by the caller]`. If the caller keeps talking before hearing anything, both parts are answered as one turn. Shorter sounds (coughs, "mm") are ignored. For 300 ms after playback starts, the VAD is ignored so line echo can't interrupt.
-- **Failures:** if the LLM is down, the caller hears a short spoken apology instead of silence.
+## Logs
 
-### Logs
-
-Every turn logs one line per stage, prefixed `[<call id> t<turn>]`, so `grep "7631725f t1"` shows one turn:
+Each turn is one line per stage, prefixed with the call id, so `grep "7631725f t1"` shows that turn:
 
 ```
 [7631725f t1] stt      1602 ms | whisper=1144ms audio=1920ms lang=en detected=off text="…"
-[7631725f t1] rag        37 ms | hits=3 mode=hybrid server[embed=20 vector_search=5 keyword_search=11 …] | hours.md > Opening hours (0.033) ; …
+[7631725f t1] rag        37 ms | hits=3 mode=hybrid server[embed=20 vector_search=5 keyword_search=11 …]
 [7631725f t1] reply    3220 ms | lang=en finish=stop text="…"
-[7631725f t1] latency  3831 ms | first audio 3831 ms after caller stopped = stt 1602 + rag 37 + llm_first_token 1145 + llm_first_sentence 249 + tts_first_sentence 798 + playback_start 1
-[7631725f t1] totals   6993 ms | llm=1394ms tokens=21 prompt_new=354 prompt_cached=0 prefill=1135ms gen=254ms | tts=798ms sentences=1 | playback=3162ms
-barge-in   uuid=… turn=3 phase=playing speech_to_stop_ms=262 frames_flushed=122
-call end   uuid=… reason=asterisk_closed duration=48.2s turns=4 replies=3 barge_ins=1 turns_ignored=0
+[7631725f t1] latency  3831 ms | first audio 3831 ms after caller stopped
+[7631725f t1] totals   6993 ms | llm=1394ms tokens=21 prompt_cached=0
 ```
 
-- The number after the stage name is ms after the caller stopped speaking (for `stt`: including the wait for the end-of-turn silence; `rag`: the search's own time).
-- `latency` is what the caller waits for the first word, split stage by stage; the parts add up to the total.
-- `totals`: `prompt_new` / `prompt_cached` / `prefill` come from llama.cpp and show what the knowledge-base passages cost.
-- `rag … FAILED` means that turn was answered without the knowledge base; `rag - off` means `RAG_URL` is empty.
-- Text appears only while `LOG_TRANSCRIPTS=true` (the default is false); otherwise only its length is logged.
+`latency` is the wait until the first word. The parts add up to that total. Transcript text is logged only when `LOG_TRANSCRIPTS=true`. The default is false, and then only the length is logged. DTMF digits are never logged.
 
-Follow the stages live: `docker compose logs -f voice-service | grep -E "\] (stt|rag|reply|latency|totals)"`
+```bash
+docker compose logs -f voice-service | grep -E "\] (stt|rag|reply|latency|totals)"
+```
 
-### If echo causes false interruptions
-
-The symptom is `barge-in` lines when nobody spoke. Try these one at a time, then run `docker compose up -d voice-service`:
-
-1. Use a headset, or turn on echo cancellation in the softphone.
-2. `BARGE_IN_GRACE_MS=600`
-3. `BARGE_IN_MIN_SPEECH_MS=400`
-4. `VAD_THRESHOLD=0.65` (this also affects turn detection)
-5. `BARGE_IN_ENABLED=false`
+If `barge-in` lines appear when nobody spoke, try a headset first, then one of `BARGE_IN_GRACE_MS=600`, `BARGE_IN_MIN_SPEECH_MS=400`, `VAD_THRESHOLD=0.65`, or `BARGE_IN_ENABLED=false`. Apply each with `docker compose up -d voice-service`.
 
 ## Tests
 
 ```bash
-cd voice-service && uv run pytest -q                  # everything that needs no model files
-docker compose --profile test run --rm voice-tests    # also real Whisper, llama.cpp and Kokoro, with no internet access
+cd voice-service && uv run pytest -q
+docker compose --profile test run --rm voice-tests
 ```
 
-The English clips in `voice-service/tests/fixtures/` are synthetic (espeak-ng, `make_fixtures.sh`).
+The English clips in `voice-service/tests/fixtures/` are synthetic.
 
-## Troubleshooting
+## When something is quiet
 
-- **Registration fails:** check the IP, UDP transport and firewall, then `docker compose logs asterisk`.
-- **601 works but 600 is silent:** the problem is in the voice service. Look for `call start` / `call end` in its logs.
-- **601 is silent or one-way too:** the problem is RTP or the firewall (UDP 10000–10099), or the phone is using STUN or another codec.
+- **The phone will not register.** Check the IP, UDP, and the firewall. Then `docker compose logs asterisk`.
+- **601 works and 600 is silent.** The voice service is the place to look. Find `call start` and `call end` in its logs.
+- **601 is silent too.** RTP or the firewall (UDP 10000–10099), or the phone is using STUN or another codec.
 - `docker compose exec asterisk asterisk -rx "pjsip show contacts"` shows whether the phone is registered.
 
 ## Privacy
 
-- Caller and TTS audio exist only in memory while a turn is processed. Conversation history is dropped when the call ends.
-- Logs hold UUIDs, timings and counters, plus text only while `LOG_TRANSCRIPTS=true` (local testing). DTMF digits are never logged.
-- Asterisk CDR/CEL file logging is disabled, and onnxruntime and Hugging Face telemetry are off.
-- Only model files are stored (the `models` volume).
+Caller and TTS audio stay in memory for the turn. History is dropped when the call ends. Asterisk call-detail files are off. Model telemetry is off. The `models` volume is the only thing kept on disk.
 
-## License and security
+## License
 
-Dialocal is MIT ([LICENSE](LICENSE)). Third-party code, models, and the Asterisk container are listed in [LICENSES.md](LICENSES.md). How the defaults are meant to be run, and how to report a vulnerability, is in [SECURITY.md](SECURITY.md).
+MIT. See [LICENSE](LICENSE). Other code, models, and the Asterisk container are listed in [LICENSES.md](LICENSES.md). How to run it, and how to report a vulnerability, is in [SECURITY.md](SECURITY.md).
+
+The square icon is [docs/dialocal-icon.png](docs/dialocal-icon.png). The wordmark for light and dark pages is [docs/dialocal-logo-light.png](docs/dialocal-logo-light.png) and [docs/dialocal-logo-dark.png](docs/dialocal-logo-dark.png).
