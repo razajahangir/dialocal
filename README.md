@@ -166,5 +166,3 @@ Caller and TTS audio stay in memory for the turn. History is dropped when the ca
 ## License
 
 MIT. See [LICENSE](LICENSE). Other code, models, and the Asterisk container are listed in [LICENSES.md](LICENSES.md). How to run it, and how to report a vulnerability, is in [SECURITY.md](SECURITY.md).
-
-The square icon is [docs/dialocal-icon.png](docs/dialocal-icon.png). The wordmark for light and dark pages is [docs/dialocal-logo-light.png](docs/dialocal-logo-light.png) and [docs/dialocal-logo-dark.png](docs/dialocal-logo-dark.png).
