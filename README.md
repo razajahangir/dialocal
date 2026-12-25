@@ -148,3 +148,5 @@ Caller and TTS audio stay in memory for the turn. History is dropped when the ca
 ## License
 
 MIT. See [LICENSE](LICENSE). Other code, models, and the Asterisk container are listed in [LICENSES.md](LICENSES.md). How to run it, and how to report a vulnerability, is in [SECURITY.md](SECURITY.md).
+
+Built by [Raza Jahangir](https://razajahangir.dev/). Read the [project write-up](https://razajahangir.dev/work/dialocal/).
