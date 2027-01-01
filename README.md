@@ -12,7 +12,7 @@
   <a href="https://github.com/razajahangir/ragferret"><img alt="Knowledge base: RagFerret" src="https://img.shields.io/badge/knowledge%20base-RagFerret-111111"></a>
 </p>
 
-Dialocal answers a phone extension on your own machine. English only. One call at a time. Docker Compose. No external AI API, and call audio is not saved.
+Dialocal answers a phone extension on your own machine. English only. One call at a time by default (`MAX_CONCURRENT_CALLS` in `.env` raises it). Docker Compose. No external AI API, and call audio is not saved.
 
 ## Install
 
@@ -44,11 +44,12 @@ Softphone  --SIP-->  Asterisk  --AudioSocket-->  voice-service
 | [RagFerret](https://github.com/razajahangir/ragferret) | Finds passages in your documents. Compose service name stays `rag-service`. |
 | Postgres | Stores those documents. Not published to the network. |
 
-Benchmarks live in [llm-evals](https://github.com/razajahangir/llm-evals). Dialocal does not ship eval corpora.
+On a GTX 1650 (4 GB), Qwen3-4B Q4 at temperature 0 got **71%** of 77 golden questions right (55 of 77, asked as text, reranker setup C). See the [full results](https://github.com/razajahangir/dialocal/blob/1b5081d/eval/benchmarks/qwen3-4b-q4-rerank-setups.md). To test your own setup, use [llm-evals](https://github.com/razajahangir/llm-evals), a general test kit.
 
 ## Limits
 
-- A second caller hears that all lines are busy, then the call hangs up.
+- One call at a time by default. A second caller hears that all lines are busy, then the call hangs up. To allow more, raise `MAX_CONCURRENT_CALLS` in `.env`.
+- With more than one call, replies may wait for each other. Speech to text and text to speech each handle one job at a time, and so does the model by default. `LLM_PARALLEL` adds model slots, but they share `LLM_CTX_SIZE`.
 - SIP is cleartext on the LAN. SRTP is off.
 - English only.
 - The knowledge base is trusted. The assistant can say back what you upload.
