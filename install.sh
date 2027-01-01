@@ -213,14 +213,15 @@ detect_lan_ip() {
     return
   fi
 
-  info "Several LAN addresses found:"
+  # stdout is the answer saved in .env, so the menu goes to stderr.
+  info "Several LAN addresses found:" >&2
   local i=1
   for ip in "${ips[@]}"; do
-    info "  $i) $ip"
+    info "  $i) $ip" >&2
     i=$((i + 1))
   done
   if [ "$YES" -eq 1 ]; then
-    info "Using the first one (${ips[0]}) because -y was set."
+    info "Using the first one (${ips[0]}) because -y was set." >&2
     printf '%s' "${ips[0]}"
     return
   fi
@@ -466,8 +467,9 @@ configure_ufw() {
 # ---------- GPU + model choice ----------
 
 detect_gpu() {
-  # Sets GPU_NAME, GPU_VRAM_MIB (0 if unknown), GPU_DOCKER_OK (0/1)
+  # Sets GPU_NAME, GPU_VRAM_MIB (0 if unknown), GPU_DOCKER_OK (0/1), GPU_SMI_FAILED (0/1)
   GPU_NAME=""
+  GPU_SMI_FAILED=0
   GPU_VRAM_MIB=0
   GPU_DOCKER_OK=0
 
@@ -475,7 +477,13 @@ detect_gpu() {
     return 0
   fi
   local line
-  line="$(nvidia-smi --query-gpu=name,memory.total --format=csv,noheader,nounits 2>/dev/null | head -n1 || true)"
+  # When the driver is broken, nvidia-smi prints its error on stdout. Only trust output on success.
+  if line="$(nvidia-smi --query-gpu=name,memory.total --format=csv,noheader,nounits 2>/dev/null)"; then
+    line="${line%%$'\n'*}"
+  else
+    line=""
+    GPU_SMI_FAILED=1
+  fi
   if [ -n "$line" ]; then
     GPU_NAME="$(printf '%s' "$line" | awk -F',' '{gsub(/^ +| +$/,"",$1); print $1}')"
     GPU_VRAM_MIB="$(printf '%s' "$line" | awk -F',' '{gsub(/^ +| +$/,"",$2); print int($2)}')"
@@ -523,6 +531,11 @@ choose_llm_model() {
   say "Choose the on-device AI model"
   if [ -n "$GPU_NAME" ]; then
     info "Detected GPU: ${GPU_NAME} (${GPU_VRAM_MIB} MiB VRAM)"
+  elif [ "$GPU_SMI_FAILED" -eq 1 ]; then
+    warn "nvidia-smi is installed but failed, so the GPU and its memory could not be read."
+    add_blocker "GPU: nvidia-smi failed. The NVIDIA driver is not working, so the LLM container cannot use the GPU.
+  Check: nvidia-smi
+  Fix: if you updated the driver, restart this machine. Then pick the model again: ./install.sh --reconfigure"
   else
     warn "No NVIDIA GPU detected via nvidia-smi."
     add_blocker "GPU: nvidia-smi not available. The LLM container needs an NVIDIA GPU + drivers.
@@ -553,6 +566,8 @@ choose_llm_model() {
     info "Recommendation for your ${GPU_VRAM_MIB} MiB card: option 2 (1.7B) — 4B usually needs ~3.1 GB free."
   elif [ "$GPU_VRAM_MIB" -ge 3500 ]; then
     info "Recommendation for your hardware: option 1 (4B) — validated on a GTX 1650 4 GB."
+  elif [ "$GPU_SMI_FAILED" -eq 1 ]; then
+    info "GPU memory is unknown, so option 2 (1.7B) is the safe choice for now. Once nvidia-smi works, run ./install.sh --reconfigure to choose again."
   else
     info "Recommendation without a detected GPU: option 2 (1.7B), but Dialocal still expects NVIDIA for llama.cpp CUDA."
   fi
