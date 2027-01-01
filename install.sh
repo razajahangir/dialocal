@@ -27,6 +27,7 @@ DO_RECONFIGURE=0
 DO_DOCTOR_ONLY=0
 RESET_RAG_DB=0
 FROM_LOCAL_CHECKOUT=0
+FRESH_ENV=0
 ROOT=""
 
 # Accumulated post-setup issues (plain English + fix). Printed at the end.
@@ -552,6 +553,8 @@ choose_llm_model() {
 
   local current_file recommended force="${CHOOSE_MODEL_FORCE:-0}"
   current_file="$(env_get LLM_MODEL_FILE)"
+  # A new .env only holds the template's model, not a choice the user made.
+  [ "$FRESH_ENV" -eq 1 ] && current_file=""
   recommended="$(recommend_model_key)"
 
   info "Options (Q4 GGUF, English phone assistant):"
@@ -928,6 +931,7 @@ if [ ! -f .env ]; then
   run_explained \
     "Copying defaults; we will fill empty secrets and your LAN IP next." \
     cp .env.example .env
+  FRESH_ENV=1
 else
   info ".env already present — existing values will not be overwritten."
 fi
