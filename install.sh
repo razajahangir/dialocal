@@ -173,7 +173,13 @@ run_explained() {
   shift
   info "$why"
   info "Running: $*"
-  "$@"
+  # With `curl | bash`, stdin is this script. `docker compose run` would read the
+  # rest of it and the install would stop silently, so give commands an empty stdin.
+  if [ -t 0 ]; then
+    "$@"
+  else
+    "$@" < /dev/null
+  fi
 }
 
 volume_exists() {
@@ -300,7 +306,7 @@ alter_rag_db_password() {
   if [ "$running" -eq 1 ]; then
     "${COMPOSE[@]}" exec -T rag-db \
       psql -U rag -d rag -v ON_ERROR_STOP=1 \
-      -c "ALTER USER rag WITH PASSWORD '${new_pass}';" >/dev/null
+      -c "ALTER USER rag WITH PASSWORD '${new_pass}';" < /dev/null >/dev/null
     return 0
   fi
 
