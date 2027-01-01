@@ -44,7 +44,7 @@ Softphone  --SIP-->  Asterisk  --AudioSocket-->  voice-service
 | [RagFerret](https://github.com/razajahangir/ragferret) | Finds passages in your documents. Compose service name stays `rag-service`. |
 | Postgres | Stores those documents. Not published to the network. |
 
-On a GTX 1650 (4 GB), Qwen3-4B Q4 at temperature 0 got **71%** of 77 golden questions right (55 of 77, asked as text, reranker setup C). See the [full results](https://github.com/razajahangir/dialocal/blob/1b5081d/eval/benchmarks/qwen3-4b-q4-rerank-setups.md). To test your own setup, use [llm-evals](https://github.com/razajahangir/llm-evals), a general test kit.
+On a GTX 1650 (4 GB), Qwen3-4B Q4 at temperature 0 got **71%** of 77 golden questions right (55 of 77, asked as text, reranker setup C). See the [full results](https://github.com/razajahangir/dialocal/blob/1b5081d/eval/benchmarks/qwen3-4b-q4-rerank-setups.md). In 77 test calls, the first spoken word came [about 4.6 seconds after the caller stopped](https://github.com/razajahangir/dialocal/blob/1b5081d/eval/benchmarks/qwen3-4b-q4-text-vs-call.md) (median). To test your own setup, use [llm-evals](https://github.com/razajahangir/llm-evals), a general test kit.
 
 ## Limits
 
