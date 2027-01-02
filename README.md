@@ -30,6 +30,10 @@ The first start also downloads Whisper and Kokoro. After that, they load from di
 
 ## What a call does
 
+<p align="center">
+  <img alt="Dialocal architecture. Listen: the caller dials 600, Asterisk takes the call, Silero VAD detects speech, Whisper turns it into text. Answer: RagFerret searches your documents, Qwen3 4B on llama.cpp writes the reply, Kokoro speaks it, and the caller hears it." src="docs/dialocal-architecture.svg" width="900">
+</p>
+
 ```
 Softphone  --SIP-->  Asterisk  --AudioSocket-->  voice-service
                                                     |
