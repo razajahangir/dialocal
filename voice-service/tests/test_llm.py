@@ -2,7 +2,9 @@ import asyncio
 import json
 
 import httpx
+import pytest
 
+from app import config
 from app.config import Settings
 from app.llm import Conversation, LLMClient, StreamStats, _ThinkFilter
 
@@ -132,3 +134,20 @@ def test_file_name_label_is_spoken_without_extension():
 
 def test_interrupted_marker_is_never_spoken():
     assert _reply("Sure [interrupted by the caller]", " and more.") == "Sure  and more."
+
+
+def test_system_prompt_comes_from_the_file(tmp_path, monkeypatch):
+    assert "voice assistant" in Settings().llm_system_prompt  # the shipped default
+    monkeypatch.setattr(config, "PROMPTS_DIR", tmp_path)
+    (tmp_path / "mine.local.txt").write_text("You answer for a bakery.\n\nSé breve.\n", encoding="utf-8")
+    monkeypatch.setenv("LLM_SYSTEM_PROMPT_FILE", "mine.local.txt")
+    assert Settings().llm_system_prompt == "You answer for a bakery.\n\nSé breve."
+
+
+@pytest.mark.parametrize("content", [None, " \n"])
+def test_missing_or_empty_system_prompt_is_an_error(tmp_path, monkeypatch, content):
+    monkeypatch.setattr(config, "PROMPTS_DIR", tmp_path)
+    if content is not None:
+        (tmp_path / "system_prompt.txt").write_text(content)
+    with pytest.raises(ValueError, match="system prompt"):
+        Settings().llm_system_prompt

@@ -1,5 +1,6 @@
 .env
 .venv/
+voice-service/prompts/*.local.txt
 models/
 rag-service/models/
 graphify-out/

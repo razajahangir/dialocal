@@ -97,5 +97,9 @@ def create_app(settings: Settings | None = None, manager: CallManager | None = N
 def run() -> None:
     settings = get_settings()
     configure_logging(settings.log_level)
+    try:  # before the slow model loading, so a bad prompt file shows up at once
+        log.info("system prompt file=%s chars=%d", settings.llm_system_prompt_file, len(settings.llm_system_prompt))
+    except ValueError as e:
+        raise SystemExit(f"ERROR: {e}") from None
     uvicorn.run(create_app(settings), host=settings.http_bind_host, port=settings.http_bind_port,
                 log_level=settings.log_level.lower(), access_log=False)

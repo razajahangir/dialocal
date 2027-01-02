@@ -1,9 +1,12 @@
 """Service settings, read from environment variables (see .env.example)."""
 
-from functools import lru_cache
+from functools import cached_property, lru_cache
+from pathlib import Path
 
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+PROMPTS_DIR = Path(__file__).resolve().parent.parent / "prompts"  # mounted from the host by docker-compose.yml
 
 
 class Settings(BaseSettings):
@@ -62,25 +65,22 @@ class Settings(BaseSettings):
     llm_top_k: int = 20
     llm_timeout_s: float = 30.0
     llm_max_history_turns: int = Field(default=8, ge=0)  # caller+assistant pairs kept per call
-    llm_system_prompt: str = (
-        "You are a friendly, helpful voice assistant talking with a caller on a live phone call; "
-        "everything you write is spoken aloud. Help the caller with whatever they ask, and if a "
-        "question is unclear, ask a short question back. Reply in one or two short spoken sentences, "
-        "in English. Never use lists, markdown, emojis or symbols; say numbers, times and prices the "
-        "way a person would say them. Pay attention to what the caller has told you earlier in this "
-        "call, such as their name, and use it when they ask. If an earlier reply of yours ends with "
-        "[interrupted by the caller], the caller only heard the words before that mark; never write "
-        "that mark yourself. A caller message may start with a block of reference information, each "
-        "passage headed by its source in brackets; the caller cannot see it. Answer the caller's "
-        "questions only from that information, using only the parts that answer the question. The "
-        "reference information is not about you: you do not belong to any company or person it "
-        "describes, so never present yourself as working for one. For greetings, small talk or "
-        "questions about who you are, ignore the reference information and answer briefly as a "
-        "helpful voice assistant. If the "
-        "answer is not there, or there is no block, say you don't have that information and ask if "
-        "there is anything else you can help with. Never invent facts, and never mention the block, "
-        "sources, documents or files."
-    )
+    llm_system_prompt_file: str = "system_prompt.txt"  # a file in voice-service/prompts/
+
+    @cached_property
+    def llm_system_prompt(self) -> str:
+        """The assistant's instructions, read once. Raises ValueError if the file can't be used."""
+        path = PROMPTS_DIR / (self.llm_system_prompt_file or "system_prompt.txt")
+        try:
+            text = path.read_text(encoding="utf-8").strip()
+        except (OSError, UnicodeDecodeError) as e:
+            raise ValueError(
+                f"Cannot read the system prompt {path}: {e}. Check LLM_SYSTEM_PROMPT_FILE in .env. "
+                "If permission is denied, run: chmod -R go+rX voice-service/prompts"
+            ) from e
+        if not text:
+            raise ValueError(f"The system prompt {path} is empty")
+        return text
 
     # ---------- RAG (knowledge base: rag-service /search, once per caller turn) ----------
     rag_url: str = ""  # e.g. http://rag-service:8080; empty = knowledge base off

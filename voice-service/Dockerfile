@@ -18,8 +18,9 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
 COPY app ./app
+COPY prompts ./prompts
 # COPY keeps the host's file modes. With a strict umask (077) voicesvc could not read these files.
-RUN chmod -R go+rX app pyproject.toml uv.lock
+RUN chmod -R go+rX app prompts pyproject.toml uv.lock
 
 # /models is a Docker volume (model files download once and survive rebuilds).
 RUN useradd --system --no-create-home voicesvc \

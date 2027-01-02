@@ -84,6 +84,18 @@ docker compose pull rag-service
 docker compose up -d rag-service
 ```
 
+## System prompt
+
+The assistant's instructions are in `voice-service/prompts/system_prompt.txt`. To use your own:
+
+```bash
+cp voice-service/prompts/system_prompt.txt voice-service/prompts/my_prompt.local.txt   # git ignores *.local.txt
+# edit it, then set LLM_SYSTEM_PROMPT_FILE=my_prompt.local.txt in .env
+docker compose up -d voice-service
+```
+
+After later edits to the file, run `docker compose restart voice-service`. Keep the parts about short spoken replies, the reference information and `[interrupted by the caller]`; the call pipeline relies on them. A longer prompt uses up more of `LLM_CTX_SIZE`.
+
 ## How a turn works
 
 Speech starts after 250 ms above the VAD threshold and ends after 400 ms of silence. A short follow-up, four words or fewer, is searched together with the previous caller turn ("and on Sundays?").

@@ -138,6 +138,7 @@ services:
       LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-150}
       LLM_TEMPERATURE: ${LLM_TEMPERATURE:-0.7}
       LLM_MAX_HISTORY_TURNS: ${LLM_MAX_HISTORY_TURNS:-8}
+      LLM_SYSTEM_PROMPT_FILE: ${LLM_SYSTEM_PROMPT_FILE:-system_prompt.txt}
       TTS_VOICE_EN: ${TTS_VOICE_EN:-af_heart}
       TTS_SPEED: ${TTS_SPEED:-1.0}
       TTS_CPU_THREADS: ${TTS_CPU_THREADS:-4}
@@ -152,6 +153,7 @@ services:
       RAG_FOLLOWUP_WORDS: ${RAG_FOLLOWUP_WORDS:-4}
     volumes:
       - models:/models
+      - ./voice-service/prompts:/srv/prompts:ro   # edit, then: docker compose restart voice-service
     depends_on:
       llm:
         condition: service_healthy   # model loaded and warmed up

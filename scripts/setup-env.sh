@@ -26,6 +26,9 @@ if [ ! -f .env ]; then
   echo "Created .env from .env.example"
 fi
 
+# The voice-service container runs as another user and reads the system prompt from here.
+chmod -R go+rX voice-service/prompts
+
 RAG_DB_VOLUME="dialocal_rag-db-data"
 export SKIP_RAG_DB
 export RAG_DB_VOLUME
